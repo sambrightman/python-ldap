@@ -218,7 +218,7 @@ LDAP_set_option(LDAPObject *self, int option, PyObject *value)
     }
 
     if (self) {
-        if (option == LDAP_OPT_DEFBASE) {
+        if (option == LDAP_OPT_DEFBASE && ptr == NULL) {
             /* work around https://bugs.openldap.org/show_bug.cgi?id=10606 */
             char *defbase = NULL;
             res = LDAP_int_get_option(NULL, option, &defbase);

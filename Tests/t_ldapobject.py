@@ -11,6 +11,9 @@ import os
 import pickle
 import re
 import socket
+import subprocess
+import sys
+import tempfile
 import threading
 import time
 import traceback
@@ -171,6 +174,20 @@ class Test00_SimpleLDAPObject(SlapdTestCase):
         finally:
             ldap.set_option(ldap.OPT_URI, old_uri)
             ldap.set_option(ldap.OPT_DEFBASE, old_base)
+
+    def test_ldap_conf(self):
+        # ldap.conf is only read when libldap is first used, so use a new process
+        code = 'import ldap; print(ldap.initialize().search_s(scope=ldap.SCOPE_BASE)[0][0])'
+        base = f'cn=Foo1,{self.server.suffix}'
+        with tempfile.TemporaryDirectory() as tmp:
+            conf = os.path.join(tmp, 'ldap.conf')
+            with open(conf, 'w') as f:
+                f.write(f'URI {self.server.ldap_uri}\nBASE {base}\n')
+            # Remove libldap's own variables (LDAPNOINIT, LDAPURI...), which disable or override ldap.conf
+            env = {k: v for k, v in os.environ.items() if not k.startswith('LDAP')}
+            env.update(LDAPCONF=conf, HOME=tmp)
+            output = subprocess.check_output([sys.executable, '-c', code], cwd=tmp, env=env, text=True)
+        self.assertEqual(output.splitlines()[-1], base)
 
     def test_search_keys_are_text(self):
         base = self.server.suffix

@@ -274,5 +274,32 @@ class TestLDAPObjectOptions(BaseTestOptions, SlapdTestCase):
             )
 
 
+class TestDefaultBase(unittest.TestCase):
+    """Test setting and resetting the default search base"""
+
+    def setUp(self):
+        self.addCleanup(ldap.set_option, ldap.OPT_DEFBASE, ldap.get_option(ldap.OPT_DEFBASE))
+        ldap.set_option(ldap.OPT_DEFBASE, None)
+        self.conn = ldap.initialize('ldap://localhost:1')
+        self.addCleanup(self.conn.unbind_s)
+
+    def test_connection_base_without_global_base(self):
+        self.assertIsNone(ldap.get_option(ldap.OPT_DEFBASE))
+        self.conn.set_option(ldap.OPT_DEFBASE, 'dc=example,dc=com')
+        self.assertEqual(self.conn.get_option(ldap.OPT_DEFBASE), 'dc=example,dc=com')
+
+        # There is no global base to go back to
+        self.conn.set_option(ldap.OPT_DEFBASE, None)
+        self.assertFalse(self.conn.get_option(ldap.OPT_DEFBASE))
+
+    def test_connection_base_with_global_base(self):
+        ldap.set_option(ldap.OPT_DEFBASE, 'dc=global')
+        self.conn.set_option(ldap.OPT_DEFBASE, 'dc=example,dc=com')
+        self.assertEqual(self.conn.get_option(ldap.OPT_DEFBASE), 'dc=example,dc=com')
+
+        self.conn.set_option(ldap.OPT_DEFBASE, None)
+        self.assertEqual(self.conn.get_option(ldap.OPT_DEFBASE), 'dc=global')
+
+
 if __name__ == '__main__':
     unittest.main()
