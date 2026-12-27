@@ -1086,7 +1086,7 @@ class SimpleLDAPObject:
 
     def read_s(
         self,
-        dn: str,
+        dn: str | None = None,
         filterstr: str | None = None,
         attrlist: list[str] | None = None,
         serverctrls: list[RequestControl] | None = None,
@@ -1094,7 +1094,8 @@ class SimpleLDAPObject:
         timeout: float = -1,
     ) -> LDAPEntryDict | None:
         """
-        Reads and returns a single entry specified by `dn'.
+        Reads and returns a single entry specified by `dn', or the default
+        search base if `dn' is None.
 
         Other attributes just like those passed to `search_ext_s()'
         """

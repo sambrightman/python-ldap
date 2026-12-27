@@ -169,8 +169,10 @@ class Test00_SimpleLDAPObject(SlapdTestCase):
 
             result = l.search_s(scope=ldap.SCOPE_BASE)
             self.assertEqual(len(result), 1)
-            dn, _ = result[0]
+            dn, attrs = result[0]
             self.assertEqual(dn, default_base)
+
+            self.assertEqual(l.read_s(), attrs)
         finally:
             ldap.set_option(ldap.OPT_URI, old_uri)
             ldap.set_option(ldap.OPT_DEFBASE, old_base)
